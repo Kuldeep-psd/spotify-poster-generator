@@ -1,142 +1,71 @@
 # Spotify Poster Generator
 
-A SvelteKit app that turns track audio features into downloadable posters. Search
-by title or artist, or use Sandbox to adjust the audio features yourself.
+**Turn a song into a poster.** Pick a track, and how loud, fast, acoustic or danceable it is decides what gets drawn.
 
-## Run locally
+### [Make one →](https://spotifypostergen.vercel.app)
 
-Use Node.js 22.12+ within the Node 22 release line (`nvm use`), then run:
+![The studio, with a song chosen on the left and its finished poster on the right](docs/studio.webp)
 
-```sh
-npm ci
-npm run dev -- --host 127.0.0.1
+One song, three styles:
+
+| Resonance | Pigment | Classic |
+| --- | --- | --- |
+| ![Fine coloured filaments folded into a sculpture](static/images/info/as-it-was-resonance.webp) | ![Rough, vivid brushstrokes on grainy paper with hand-drawn lettering](static/images/info/as-it-was-pigment.webp) | ![Soft blurred ellipses around a circle](static/images/info/as-it-was-classic.webp) |
+| Hundreds of fine lines, slowly moving | Uneven brushstrokes on rough paper | Soft shapes around a circle |
+
+- **Search 114,000 track records** by title or artist. No Spotify account needed.
+- **Make up your own.** Sandbox lets you set all six values, the title and the artist by hand.
+- **Try another variation.** The same song gives a new composition each time you ask.
+- **Keep it.** Download a 1500 × 1500 PNG.
+
+## Run it
+
+Needs Node 22.12 or a later version of Node 22. No keys or accounts.
+
+```bash
+npm install
+npm run dev
 ```
 
-Open the local URL printed by Vite, normally http://127.0.0.1:5173.
-No Spotify account, API key, Supabase service, or `.env` file is required.
-
-The app stays within the viewport as a fixed dashboard. The poster fits the
-available width and height, with generation and download actions kept in place.
-The search field stays fixed above one scrollable area for results, the selected
-song, release details, and audio features. Dropdowns expand directly in that area
-without nested cards or scrollbars. Poster style and generation stay fixed below.
-Studio and Info share one persistent header; each page scrolls its content below
-it, so the title and navigation stay in place. **Info** opens a scrollable `/info` guide with saved poster
-examples and feature mappings for all three algorithms. Its three 1200 × 1200 WebP
-images in `static/images/info/` are generated once and served as ordinary assets;
-the guide does not load the renderer or generate artwork in the browser. Returning to the studio
-keeps the song, style, edition, and Sandbox edits during that visit. Long search results and content on short screens scroll
-inside their panel. At narrow widths, **Create** and **Poster** views replace the
-stacked layout; generation opens the preview automatically. Dropdowns reset when
-you select another song. The charcoal theme uses a
-shared neutral palette, system typography, and open sections instead of nested
-cards. It respects reduced motion and increased contrast preferences.
-
-Search uses the checked-in `tracks.json` catalogue of 114,000 records, with
-duplicate track IDs and repeated title/artist pairs removed when indexed. It is a static catalogue, not live
-Spotify search, so newer or missing tracks may not be available. Search ignores
-case and accents, accepts title and artist terms together, and returns up to 10
-results. Queries longer than 120 characters return no results.
-
-## Verify and build
-
-```sh
-npm test
-npm run build
-npm run preview -- --host 127.0.0.1
-```
-
-The catalogue is bundled on the server; only matching records are returned to the
-browser. Production uses `@sveltejs/adapter-vercel` with the SvelteKit framework
-preset from `vercel.json`. The existing Vercel project is
-`spotify-poster-generator`, linked to the `main` branch of
-`Kuldeep-psd/Spotify`. No environment variables are required for deployment.
-
-Choose **Resonance** (the default), **Classic**, or **Pigment** above Generate Poster. Switching
-algorithms after generation redraws the same song. **New variation** changes the
-edition without changing its audio values. Sandbox includes editable titles,
-credits, and all six features; changes take effect when you generate again.
-
-Resonance uses bundled p5.js Perlin noise to sculpt three families of layered
-filaments: Organic bloom, Resonant orbit, and Folded current. The six catalogue
-features remain the core of the composition:
-
-| Feature | Visual mapping |
+| Command | What it does |
 | --- | --- |
-| Energy | Filament density and turbulence |
-| Danceability | Rhythmic symmetry and repeating lobes |
-| Acousticness | Organic folds and ribbon width |
-| Valence | Palette warmth and color balance |
-| Loudness | Sculpture scale and contrast |
-| Tempo | Band frequency and slow motion rate |
+| `npm test` | Checks search, song details and all three styles |
+| `npm run build` | Builds the site, ready for Vercel |
 
-The track ID (or Sandbox title/artist) and edition seed repeatable details, viewing
-angles, and secondary colors. These artistic mappings do not analyze or play
-audio. Classic preserves the original soft ellipse renderer and its mappings.
+## How it works
 
-Pigment makes a still painting from irregular, overlapping brush gestures,
-translucent washes, dry bristles, scratched pigment, and grainy paper. Its scattered
-composition avoids mirrored shapes and repeating motifs. Only the song title and
-artist appear on the painting, drawn with an uneven stroke alphabet; other scripts
-use browser font fallback to preserve their characters and shaping.
+Every track comes with six numbers. Each style reads them in its own way. This is Pigment:
 
-| Feature | Pigment mapping |
+| The song's | changes the painting's |
 | --- | --- |
-| Energy | Number of paint strokes and agitation of their edges |
-| Danceability | Direction and reach of brush gestures |
-| Acousticness | Bleeding edges versus dry, scratchy bristles |
-| Valence | Palette warmth and pigment color shifts |
-| Loudness | Paint coverage and opacity |
-| Tempo | Number and length of small, spontaneous marks |
+| Energy | number of strokes, and how rough their edges are |
+| Danceability | direction and reach of each gesture |
+| Acousticness | bleeding edges or dry bristles |
+| Mood (valence) | warmth of the colours |
+| Loudness | how much of the paper is covered |
+| Tempo | number and length of the small marks |
 
-Seeded p5.js noise varies brush pressure and rough edges. Track identity and edition
-seed the asymmetric placement and lettering, while the six features control the
-materials and marks. Pigment is rendered once and remains still, including when
-motion is enabled for Resonance. Studio artwork is drawn procedurally without
-premade painted images or backgrounds.
+The posters are drawn in the browser on a canvas, with [p5.js](https://p5js.org) for the noise. The app is built with [SvelteKit](https://svelte.dev). It doesn't listen to or play any music.
 
-Resonance prepares geometry and texture once, then composites cached layers at
-up to 24 fps. Motion pauses when the tab is hidden or the canvas is off screen;
-reduced-motion preferences start it paused. Play/Pause motion controls the preview.
-**Download PNG** captures the current frame at 1500 × 1500, including a paused
-pose. The filename includes the algorithm and edition. There are no external
-runtime scripts or fonts; p5.js is loaded from the app bundle only when Resonance
-or Pigment is used in the studio. Info displays the saved examples with responsive,
-lazy-loaded image elements.
+[How each style is drawn, and how search and song details work](docs/how-it-works.md)
 
-## Extra song details
+## Where things are
 
-Selecting a search result calls `/api/tracks/{track_id}`. The server resolves that
-ID from the included catalogue, then looks up a matching song through Apple's
-public [iTunes Search API](https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/iTuneSearchAPI/Searching.html).
-No API key or login is needed. A compact summary shows the album cover, selected
-song, artist, matched album, year, duration, and genre. Release date, content rating,
-and track/disc position are available under **Release details**; the original audio
-features are under **Audio features**. Both expand in the same scrollable song area. The poster
-keeps using the original catalogue's audio features.
+| Path | |
+| --- | --- |
+| `src/lib/resonance.js`, `pigment.js`, `poster.js` | The three styles |
+| `src/lib/server/` | Search, and looking up covers and release details |
+| `src/routes/` | The studio and the Info page |
+| `tracks.json` | The song list |
 
-Matches require the title and artist and avoid substituting covers, live versions,
-or remixes. The selected album is preferred; a different album edition is labelled.
-The lookup uses the US store, so some songs or editions may be unavailable. A
-missing match or provider error does not prevent poster generation. The cover and
-nearby **Get it on iTunes Store** badge open the matched song in a new tab.
+## Credits
 
-Artwork uses the provider's returned image URL and preserves the full image
-without cropping. Missing artwork or a failed image load shows a record placeholder;
-the song details and poster controls remain available. If the store badge cannot
-load, the cover is also hidden and a plain **View on iTunes** link remains.
-Cover images appear only in the song summary, never in exported generative posters.
-The app does not load audio previews.
+The songs and their numbers come from the [Spotify Tracks Dataset](https://huggingface.co/datasets/maharshipandya/spotify-tracks-dataset) by Maharshi Pandya, shared under a BSD licence. It is a fixed list, so newer songs may be missing. Album covers and release details come from Apple's iTunes Search API.
 
-Apple's [Search API terms](https://performance-partners.apple.com/search-api)
-require a nearby approved store badge when displaying its artwork. The unmodified
-English SVG at `static/itunes-badge.svg` comes from Apple's official
-[iTunes Store badge archive](https://www.apple.com/105/media/us/ipoditunes/itunes/2018/3a5387c5_1ebd_4993_9633_ff7264dc27bf/itunes-store-badges/us_uk.zip),
-linked by its [identity guidelines](https://marketing.services.apple/itunes-identity-guidelines).
+This is an independent project. It isn't made or endorsed by Spotify or Apple.
 
-Metadata requests have a 6.5-second upstream timeout, coalesce concurrent lookups,
-and cache matches for six hours and misses for ten minutes. A bounded per-instance
-cache and a 20-requests-per-minute per-instance budget reduce provider traffic;
-public responses also permit CDN caching. Large deployments should use a shared
-rate limiter to enforce a budget across multiple server instances. Failed lookups
-are not cached, and users can retry them.
+## Licence
+
+[MIT](LICENSE) for the code. The song data, album covers and the iTunes badge belong to their owners and keep their own terms.
+
+Made by [Kuldeep Singh](https://kuldes.com).
